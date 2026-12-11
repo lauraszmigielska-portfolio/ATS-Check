@@ -11,6 +11,12 @@ if not exist ".venv\Scripts\python.exe" (
     ".venv\Scripts\python.exe" -m pip install -r requirements.txt || goto error
 )
 
+rem Si ya esta abierta, solo abro la pagina en vez de arrancar otra copia.
+curl -s -f -o nul http://localhost:8501/_stcore/health && (
+    start "" http://localhost:8501
+    exit /b 0
+)
+
 echo Abriendo ATS-Check en el navegador. Para cerrarla, cierra esta ventana.
 ".venv\Scripts\python.exe" -m streamlit run app.py
 if errorlevel 1 goto error

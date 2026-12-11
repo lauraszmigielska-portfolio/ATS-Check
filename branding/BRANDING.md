@@ -8,6 +8,12 @@ Estética femenina, oscura y futurista: elegante y tecnológica, nunca infantil.
 - **Con una IA:** pega el bloque del final de este documento y adjunta la carpeta `imagenes/`.
 - **App con Streamlit:** copia `estilos.css`, `.streamlit/config.toml` y `static/` de ATS-Check. Los colores se repiten en los dos primeros archivos.
 
+## Icono
+
+Un 76 dentro del aro de cromo, en `ats-check.ico`. El 76 es simbólico: la nota que tomo como buena. No es un corte oficial, porque cada empresa configura su ATS. Es el mismo número del círculo de la cabecera.
+
+En tamaños pequeños el cromo no se distingue: ahí el aro es liso y, en los más pequeños, queda solo el número.
+
 ## Colores
 
 | Nombre | Hex | Variable | Para qué |

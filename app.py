@@ -100,6 +100,7 @@ def mostrar_portada():
             )
         with derecha:
             # El CV de una persona inventada, escrito como código y corregido a mano.
+            # El 76 es simbólico: la nota que tomo como buena. Es el mismo número del icono.
             lineas = [
                 "<i>class</i> <b>Ana</b>(Analista):",
                 "    experiencia = [",
@@ -274,7 +275,7 @@ def bajar_al_resultado():
 
 # --- Página -----------------------------------------------------------------------------------
 
-st.set_page_config(page_title="ATS-Check", page_icon="📄", layout="wide")
+st.set_page_config(page_title="ATS-Check", page_icon=CARPETA / "static" / "icono.png", layout="wide")
 st.html(CARPETA / "estilos.css")
 
 mostrar_portada()
