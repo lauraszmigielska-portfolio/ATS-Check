@@ -1,0 +1,45 @@
+{
+  "Lenguajes de programación": [
+    "Python", "Java", "JavaScript", "TypeScript", "C", "C++", "C#", "PHP", "Ruby", "Go", "Rust",
+    "Kotlin", "Swift", "Scala", "R", "SQL", "HTML", "CSS", "Bash", "PowerShell", "VBA", "MATLAB"
+  ],
+  "Desarrollo": [
+    "React", "Angular", "Vue.js", "Node.js", "Django", "Flask", "FastAPI", "Spring", ".NET", "Laravel",
+    "Streamlit", "Frontend", "Backend", "Full stack", "API REST", "GraphQL", "Microservicios",
+    "WordPress", "Git", "GitHub", "GitLab", "Pruebas automatizadas", "pytest", "Selenium"
+  ],
+  "Datos e inteligencia artificial": [
+    "Análisis de datos", "Visualización de datos", "Machine learning", "Deep learning",
+    "Inteligencia artificial", "IA generativa", "Procesamiento del lenguaje natural", "Estadística",
+    "Big data", "ETL", "Data warehouse", "Business intelligence", "pandas", "NumPy", "scikit-learn",
+    "TensorFlow", "PyTorch", "Spark", "Airflow", "dbt", "Power BI", "Tableau", "Looker", "Excel"
+  ],
+  "Bases de datos": [
+    "MySQL", "PostgreSQL", "SQL Server", "Oracle", "MongoDB", "Redis", "SQLite", "BigQuery", "Snowflake"
+  ],
+  "Nube y sistemas": [
+    "AWS", "Azure", "Google Cloud", "Docker", "Kubernetes", "Terraform", "Jenkins", "CI/CD", "DevOps",
+    "Linux", "Windows Server", "Active Directory", "Redes", "Ciberseguridad", "ITIL", "Soporte técnico"
+  ],
+  "Gestión": [
+    "Gestión de proyectos", "Gestión de equipos", "Gestión de producto", "Metodologías ágiles", "Scrum",
+    "Kanban", "Jira", "Confluence", "Trello", "Notion", "Asana", "PMP", "Lean", "Six Sigma", "KPI",
+    "Gestión de presupuestos", "Gestión de riesgos", "Mejora de procesos"
+  ],
+  "Oficina y administración": [
+    "Microsoft Office", "Word", "PowerPoint", "Outlook", "Microsoft Teams", "Access", "Google Workspace",
+    "SAP", "ERP", "CRM", "Salesforce", "HubSpot", "Contabilidad", "Facturación", "Nóminas",
+    "Gestión documental", "Recursos humanos", "Selección de personal", "Compras", "Logística", "RGPD"
+  ],
+  "Marketing, ventas y diseño": [
+    "Marketing digital", "SEO", "SEM", "Google Analytics", "Google Ads", "Meta Ads", "Email marketing",
+    "Redes sociales", "Marketing de contenidos", "Copywriting", "Comercio electrónico", "Shopify", "Ventas",
+    "Atención al cliente", "Figma", "Canva", "Photoshop", "Illustrator", "InDesign", "Premiere",
+    "UX", "UI", "Prototipado", "Automatización", "n8n", "Zapier"
+  ],
+  "Competencias personales": [
+    "Trabajo en equipo", "Habilidades de comunicación", "Liderazgo", "Resolución de problemas",
+    "Capacidad analítica", "Orientación a resultados", "Orientación al cliente", "Autonomía",
+    "Proactividad", "Adaptabilidad", "Gestión del tiempo", "Negociación", "Creatividad"
+  ]
+}

@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.vscode/
+
+# Privacidad: nada de CV reales ni informes en GitHub.
+# Solo se suben los PDF de ejemplo, que son inventados.
+*.pdf
+*.docx
+!samples/cv_ejemplo.pdf
+!samples/cv_dos_columnas.pdf
+informe*.md

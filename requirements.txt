@@ -1,0 +1,7 @@
+# Para usar la herramienta
+pdfplumber>=0.11
+streamlit>=1.50
+
+# Para las pruebas y para generar los PDF de ejemplo
+pytest>=8
+fpdf2>=2.8

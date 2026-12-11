@@ -1,0 +1,15 @@
+[browser]
+gatherUsageStats = false
+
+[server]
+# Solo se puede abrir desde mi ordenador, no desde otros equipos de la red.
+address = "localhost"
+maxUploadSize = 10
+# Sin esto, la primera vez se queda parado pidiendo un email en la terminal.
+showEmailPrompt = false
+
+[client]
+toolbarMode = "minimal"
+
+[theme]
+primaryColor = "#1f6f78"

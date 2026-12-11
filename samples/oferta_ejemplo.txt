@@ -1,0 +1,28 @@
+Analista de datos junior (oferta inventada)
+
+Sobre nosotros
+Somos una empresa ficticia con 12 años de experiencia en el sector de la logística.
+
+Funciones
+- Preparar cuadros de mando para el equipo de operaciones.
+- Analizar datos de ventas y detectar incidencias.
+- Mantener los informes semanales y documentar los procesos.
+- Participar en la gestión de proyectos con otros departamentos.
+
+Requisitos
+- Al menos 2 años de experiencia en análisis de datos.
+- Python y SQL.
+- Power BI o Tableau.
+- Excel avanzado.
+- Control de versiones con Git.
+- Grado en Estadística, Informática, ADE o similar.
+- Inglés B2.
+
+Se valorará
+- Conocimientos de AWS y Docker.
+- Experiencia con metodologías ágiles.
+- Francés.
+
+Qué ofrecemos
+- Horario flexible y clases de alemán.
+- Formación en Azure.
