@@ -8,11 +8,14 @@ Estética femenina, oscura y futurista: elegante y tecnológica, nunca infantil.
 - **Con una IA:** pega el bloque del final de este documento y adjunta la carpeta `imagenes/`.
 - **App con Streamlit:** copia `estilos.css`, `.streamlit/config.toml` y `static/` de ATS-Check. Los colores se repiten en los dos primeros archivos.
 
-## Icono
+## Logo
 
-Un 76 dentro del aro de cromo, en `ats-check.ico`. El 76 es simbólico: la nota que tomo como buena. No es un corte oficial, porque cada empresa configura su ATS. Es el mismo número del círculo de la cabecera.
+Un currículum oscuro sobre fondo rosa, con un trazo claro que cruza la hoja y se sale por los lados: la frase subrayada y, a la vez, el escáner del ATS.
 
-En tamaños pequeños el cromo no se distingue: ahí el aro es liso y, en los más pequeños, queda solo el número.
+- `logo.svg`: el original, para cualquier tamaño grande.
+- `ats-check.ico`: el icono de Windows. Hasta 32 px lleva menos líneas, para que no se emborrone.
+
+El 76 de la cabecera es simbólico: la nota que tomo como buena. No es un corte oficial, porque cada empresa configura su ATS.
 
 ## Colores
 

@@ -100,7 +100,7 @@ def mostrar_portada():
             )
         with derecha:
             # El CV de una persona inventada, escrito como código y corregido a mano.
-            # El 76 es simbólico: la nota que tomo como buena. Es el mismo número del icono.
+            # El 76 es simbólico: la nota que tomo como buena.
             lineas = [
                 "<i>class</i> <b>Ana</b>(Analista):",
                 "    experiencia = [",
