@@ -7,9 +7,49 @@ address = "localhost"
 maxUploadSize = 10
 # Sin esto, la primera vez se queda parado pidiendo un email en la terminal.
 showEmailPrompt = false
+# Para servir las fuentes y las imágenes de la carpeta static/.
+enableStaticServing = true
 
 [client]
 toolbarMode = "minimal"
 
+# Los mismos colores que en estilos.css. Si cambio la paleta, la cambio en los dos sitios:
+# Streamlit usa estos para las piezas que no toco con CSS.
 [theme]
-primaryColor = "#1f6f78"
+base = "dark"
+primaryColor = "#E65B9D"
+backgroundColor = "#110D10"
+secondaryBackgroundColor = "#21151F"
+textColor = "#F8EDF3"
+linkColor = "#F2B6D1"
+borderColor = "#482638"
+font = "Manrope"
+codeFont = "IBM Plex Mono"
+headingFont = "Space Grotesk"
+baseRadius = "14px"
+
+[[theme.fontFaces]]
+family = "Space Grotesk"
+url = "app/static/fuentes/space-grotesk.woff2"
+weight = "300 700"
+
+[[theme.fontFaces]]
+family = "Manrope"
+url = "app/static/fuentes/manrope.woff2"
+weight = "200 800"
+
+[[theme.fontFaces]]
+family = "Cormorant Garamond"
+url = "app/static/fuentes/cormorant-garamond-italic.woff2"
+weight = "300 700"
+style = "italic"
+
+[[theme.fontFaces]]
+family = "IBM Plex Mono"
+url = "app/static/fuentes/ibm-plex-mono-400.woff2"
+weight = 400
+
+[[theme.fontFaces]]
+family = "IBM Plex Mono"
+url = "app/static/fuentes/ibm-plex-mono-500.woff2"
+weight = 500

@@ -1,21 +1,33 @@
-"""Aquí compruebo los requisitos duros: años de experiencia, idiomas y titulación."""
+"""Aquí compruebo los requisitos de la oferta: años, idiomas, titulación y lo que pide cada línea."""
 
 import re
 from dataclasses import dataclass
 
 from .dates import buscar_periodos, sumar_anios
-from .text_utils import DESEABLE, IGNORAR, dividir_oferta, dividir_secciones, normalizar, quitar_tildes
+from .evidence import (
+    DEMUESTRAN, NOMBRE_SECCION, buscar_linea, buscar_puestos, citar, es_el_puesto, linea_parecida, lineas_por_seccion,
+)
+from .keywords import (
+    PERSONALES, apariciones_en_cv, buscar_grupos, habilidades_de, habilidades_parecidas, limpiar_frase,
+    preparar_cv, preparar_frases,
+)
+from .text_utils import (
+    DESEABLE, IGNORAR, REQUISITO,
+    dividir_oferta, dividir_secciones, es_titulo, normalizar, quitar_tildes, quitar_titulo,
+)
 
-CUMPLE, NO_CUMPLE, REVISAR = "cumple", "no cumple", "por confirmar"
+CUMPLE, PARCIAL, MENCIONADO = "cumple", "en parte", "solo mencionado"
+NO_CUMPLE, RIESGO, REVISAR = "no cumple", "riesgo de descarte", "por confirmar"
 
 
 @dataclass
 class Requisito:
-    tipo: str  # "Experiencia", "Idioma" o "Titulación"
+    tipo: str  # "Experiencia", "Idioma", "Titulación", "Habilidad" u "Otro"
     pedido: str
-    estado: str  # CUMPLE, NO_CUMPLE o REVISAR
+    estado: str  # uno de los seis de arriba
     detalle: str
     obligatorio: bool = True
+    personal: bool = False  # si solo pide competencias personales, vale la mitad
 
 
 def comprobar_requisitos(texto_cv, texto_oferta, hoy=None):
@@ -24,7 +36,185 @@ def comprobar_requisitos(texto_cv, texto_oferta, hoy=None):
         _comprobar_experiencia(texto_cv, frases, hoy)
         + _comprobar_idiomas(texto_cv, frases)
         + _comprobar_titulacion(texto_cv, frases)
+        + _comprobar_lineas(texto_cv, texto_oferta, hoy)
     )
+
+
+# --- Cada línea de los requisitos ---------------------------------------------------------------
+
+def _comprobar_lineas(texto_cv, texto_oferta, hoy):
+    """Una ficha por cada línea de «Requisitos» y «Deseable»."""
+    habilidades = habilidades_de(preparar_frases(texto_oferta))
+    cv = preparar_cv(texto_cv)
+    encontradas = {h.nombre: apariciones_en_cv(h, cv) for h in habilidades}
+    personales = {h.nombre for h in habilidades if h.categoria == PERSONALES}
+    lineas = lineas_por_seccion(texto_cv)
+
+    requisitos, vistos = [], set()
+    for original, seccion in dividir_oferta(texto_oferta):
+        frase = quitar_titulo(original)
+        if seccion not in (REQUISITO, DESEABLE) or not frase or frase in vistos:
+            continue
+        vistos.add(frase)
+        obligatorio = seccion == REQUISITO
+        puesto = puesto_pedido(frase)
+        # El nombre del puesto lo compruebo aparte: que salga la palabra no demuestra que lo haya sido.
+        resto = frase.replace(puesto, " ") if puesto else frase
+        grupos = buscar_grupos(limpiar_frase(resto), habilidades)
+        ya_mirado = anios_pedidos(frase) or buscar_idiomas(frase) or buscar_titulos(frase)
+
+        if puesto:
+            estado, detalle = _comparar_puesto(puesto, anios_pedidos(frase), texto_cv, hoy)
+            if grupos:
+                otro_estado, otro_detalle = _comparar_grupos(grupos, encontradas, personales, lineas)
+                estado = otro_estado if estado == CUMPLE else estado
+                detalle += " " + otro_detalle
+            if estado == RIESGO and not obligatorio:
+                estado = NO_CUMPLE  # si es deseable no te descartan por eso
+                detalle = detalle.replace(" no basta: pueden descartarte por esto.", " no basta.")
+            requisitos.append(Requisito("Experiencia", frase.rstrip(".;"), estado, detalle, obligatorio))
+        elif grupos:
+            # Si la línea ya sale arriba por los años o el idioma, aquí pongo solo las habilidades.
+            pedido = ", ".join(" o ".join(sorted(g)) for g in grupos) if ya_mirado else frase.rstrip(".;")
+            estado, detalle = _comparar_grupos(grupos, encontradas, personales, lineas)
+            personal = all(nombre in personales for grupo in grupos for nombre in grupo)
+            requisitos.append(Requisito("Habilidad", pedido, estado, detalle, obligatorio, personal))
+        elif not ya_mirado:
+            requisitos.append(_linea_sin_habilidades(frase.rstrip(".;"), cv, lineas, obligatorio))
+    return requisitos
+
+
+def _comparar_grupos(grupos, encontradas, personales, lineas):
+    """Devuelve (estado, detalle). De cada grupo de alternativas basta con tener una."""
+    demostradas, mencionadas, dichas, faltan = [], [], [], []
+    for grupo in grupos:
+        tienes = sorted(n for n in grupo if encontradas[n])
+        con_prueba = [n for n in tienes if any(s in DEMUESTRAN for s, _ in encontradas[n])]
+        if con_prueba:
+            demostradas.append(con_prueba[0])
+        elif tienes:
+            # A "soy proactiva" no le pido pruebas: con que el CV lo diga me vale.
+            (dichas if tienes[0] in personales else mencionadas).append(tienes[0])
+        else:
+            faltan.append(grupo)
+
+    detalle = []
+    if demostradas:
+        detalle.append(f"Con experiencia: {', '.join(demostradas)}. Por ejemplo: "
+                       f"{buscar_linea(encontradas[demostradas[0]], lineas)}.")
+    for intro, nombres in (("En tu CV", dichas), ("Mencionado, sin ejemplo en tu experiencia", mencionadas)):
+        if nombres:
+            detalle.append(f"{intro}: {', '.join(_con_sitio(n, encontradas[n]) for n in nombres)}.")
+    if faltan:
+        detalle.append(f"No aparece: {', '.join(' o '.join(sorted(g)) for g in faltan)}.")
+
+    if not faltan and not mencionadas:
+        estado = CUMPLE
+    elif len(mencionadas) == len(grupos):
+        estado = MENCIONADO
+    elif demostradas or mencionadas or dichas:
+        estado = PARCIAL
+    elif all(n in personales for g in faltan for n in g):
+        estado = REVISAR  # que el CV no diga "soy creativa" no significa que no lo sea
+    else:
+        estado = NO_CUMPLE
+    return estado, " ".join(detalle)
+
+
+def _con_sitio(nombre, apariciones):
+    """"Java (en Habilidades)"."""
+    return f"{nombre} (en {', '.join(dict.fromkeys(NOMBRE_SECCION[s] for s, _ in apariciones))})"
+
+
+def _linea_sin_habilidades(frase, cv, lineas, obligatorio):
+    """No reconozco nada concreto. Si tu experiencia tiene algo muy parecido, vale la mitad; si no, queda pendiente."""
+    parecida, clara = linea_parecida(frase, lineas)
+    cita = citar(parecida) if parecida else ""
+    for patron, habilidad in habilidades_parecidas():
+        en_cv = apariciones_en_cv(habilidad, cv)
+        if patron.search(quitar_tildes(frase)) and en_cv and en_cv[0][0] in DEMUESTRAN:
+            cita, clara = buscar_linea(en_cv, lineas), True
+            break
+    if clara:
+        return Requisito("Otro", frase, PARCIAL, f"Tu experiencia tiene algo parecido: {cita}. Comprueba que encaja.",
+                         obligatorio)
+    detalle = "No lo sé comprobar por ti: queda pendiente."
+    if cita:
+        detalle += f" Lo más parecido en tu CV: {cita}."
+    return Requisito("Otro", frase, REVISAR, detalle, obligatorio)
+
+
+# --- Experiencia en un puesto -------------------------------------------------------------------
+
+PUESTO = re.compile(
+    r"\b(?:experiencia|experience|anos|years)"
+    r"(?: (?:previa|demostrable|laboral|profesional|minima|minimo|solida|contrastada|probada|relevante|trabajando|"
+    r"de|al|menos|anos?|years?|of|experience|experiencia|working|proven|\d+))*"
+    r" (?:como|as an?|as) (?:un |una )?(.+?)"
+    r"(?= (?:en|con|de al menos|para|in|with|at|for|trabajando|desarrollando|gestionando)\b|[,.;:()]|$)",
+    re.IGNORECASE,
+)
+
+
+def puesto_pedido(frase):
+    """De "Experiencia previa como Analista Funcional en banca" saca "Analista Funcional"."""
+    m = PUESTO.search(quitar_tildes(frase))
+    if not m or len(m.group(1).split()) > 8:
+        return None
+    return frase[m.start(1):m.end(1)].strip()
+
+
+def _opciones(puesto):
+    """"Desarrollador/a o Analista" -> ["Desarrollador", "Analista"]."""
+    return re.split(r" o | or | [–—-] |/", re.sub(r"/(?:as?|os?)\b", "", puesto))
+
+
+def _comparar_puesto(puesto, anios, texto_cv, hoy):
+    """Miro si el CV tiene un trabajo con ese nombre, no si la palabra aparece en cualquier sitio."""
+    opciones = _opciones(puesto)
+    puestos = buscar_puestos(texto_cv, hoy)
+    if not puestos:
+        return REVISAR, "No encuentro puestos con fechas en tu sección de «Experiencia»."
+    iguales = [p for p in puestos if any(es_el_puesto(o, linea) for o in opciones for linea in p.lineas)]
+    if not iguales:
+        return RIESGO, (
+            f"Ningún puesto de tu experiencia se llama «{puesto}». Que la palabra salga en otra parte del CV "
+            "no basta: pueden descartarte por esto."
+        )
+    tuyos = sumar_anios([periodo for p in iguales for periodo in p.periodos])
+    numero = f"{tuyos:g}".replace(".", ",")
+    detalle = f"En ese puesto sumas {numero} {'año' if tuyos == 1 else 'años'}: {citar(iguales[0].lineas[0])}."
+    if anios and tuyos < anios:
+        return RIESGO, f"{detalle} Piden {anios}."
+    if all(p.practicas for p in iguales):
+        return PARCIAL, f"{detalle} Son prácticas, y puede que no las cuenten como experiencia."
+    return CUMPLE, detalle
+
+
+# --- El titular ---------------------------------------------------------------------------------
+
+def puesto_de_la_oferta(texto_oferta):
+    """El título del puesto: la primera línea si lo parece, "As a..., you will" o "experiencia como..."."""
+    for linea in filter(None, map(str.strip, texto_oferta.splitlines())):
+        linea = re.sub(r"\(.*?\)", "", linea).strip(" -*•#")
+        if es_titulo(linea) or re.match(r"(?:acerca|sobre|about|oferta|informacion|job description)\b", normalizar(linea)):
+            continue  # "Acerca del empleo" no es el puesto
+        if 1 < len(linea.split()) <= 8 and linea[-1] not in ".:;!?,":
+            return linea
+        break
+    como = re.search(r"^As an? ([^,.]{3,60}), you\b", texto_oferta, re.MULTILINE)
+    if como:
+        return como.group(1).strip()
+    for frase, seccion in dividir_oferta(texto_oferta):
+        if seccion == REQUISITO and puesto_pedido(frase):
+            return puesto_pedido(frase)
+    return None
+
+
+def titular_tiene(puesto, texto_cv):
+    """Miro el puesto en la cabecera del CV, que es lo primero que se lee."""
+    cabecera = lineas_por_seccion(texto_cv)["inicio"][:5]
+    return any(es_el_puesto(opcion, linea) for opcion in _opciones(puesto) for linea in cabecera)
 
 
 # --- Años de experiencia ----------------------------------------------------------------------
@@ -89,6 +279,8 @@ def _comprobar_experiencia(texto_cv, frases, hoy):
     numero = f"{anios:g}".replace(".", ",")
     unidad = "año" if anios == 1 else "años"
     detalle = f"Tu CV suma {numero} {unidad} ({explicacion}). Cuenta toda tu experiencia, sea o no del mismo puesto."
+    if any(p.practicas for p in buscar_puestos(texto_cv, hoy)):
+        detalle += " Incluye prácticas, que algunas empresas no cuentan."
     return [Requisito("Experiencia", texto, estado, detalle, obligatorio)]
 
 
@@ -114,7 +306,7 @@ NIVEL = "[abc][12]|" + "|".join(p for _, p in PALABRAS_NIVEL)
 MENCION = re.compile(r"(?<!corte )\b(" + "|".join(IDIOMAS.values()) + r")\b")
 CONTEXTO_IDIOMA = re.compile(
     r"idioma|nivel|dominio|hablar|hablad|language|speak|conocimientos? de|imprescindible|valora|requerid|required|"
-    r"fluent|necesari"
+    r"fluent|necesari|knowledge|plus\b|preferred|desirable|proficien|bilingual"
 )
 
 
@@ -140,7 +332,9 @@ def buscar_idiomas(texto):
 
         # "nivel alto de inglés", "fluent English" -> "inglés: B2" -> "B2 inglés"
         encontrado = (
-            re.search(rf"\b({NIVEL})(?: hablado| escrito| y|/)* (?:de|en|in|of)(?: idioma)? $", antes)
+            # "Fluent English (B2 minimum)": si justo detrás viene la letra, manda la letra.
+            re.search(r"^[\s(:,-]*(?:nivel |level )?([abc][12])\b", despues)
+            or re.search(rf"\b({NIVEL})(?: hablado| escrito| y|/)* (?:de|en|in|of)(?: idioma)? $", antes)
             or re.search(r"\b(fluent|advanced|native|basic|intermediate|upper[ -]intermediate) $", antes)
             or re.search(rf"\b({NIVEL})\b", despues)
             or re.search(rf"\b({NIVEL}) $", antes)

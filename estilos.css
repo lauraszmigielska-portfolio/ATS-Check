@@ -1,0 +1,396 @@
+/* Identidad visual. Si cambio colores o fuentes, los cambio también en .streamlit/config.toml. */
+:root {
+  /* Superficies */
+  --negro: #110D10;
+  --ciruela: #21151F;
+  --burdeos: #482638;
+  /* Rosas */
+  --electrico: #E65B9D;
+  --intenso: #F078B5;
+  --empolvado: #C77A9F;
+  --suave: #F2B6D1;
+  /* Claros y metal */
+  --perla: #F8EDF3;
+  --lavanda: #C8B9CE;
+  --gris: #A99DA5;
+  --cromo: #D8D3DB;
+  --reflejo: #F2EEF3;
+
+  --font-heading: "Space Grotesk", "Segoe UI", sans-serif;
+  --font-accent: "Cormorant Garamond", Georgia, serif; /* en cursiva, solo palabras sueltas dentro de un titular */
+  --font-body: "Manrope", "Segoe UI", sans-serif;
+  --font-code: "IBM Plex Mono", Consolas, monospace; /* números, etiquetas, el CV de la portada y el texto extraído */
+
+  /* Escala tipográfica */
+  --text-h1: clamp(2.9rem, 6.6vw, 5.5rem);
+  --text-h2: clamp(2.3rem, 5vw, 3.9rem);
+  --text-h3: 1.5rem;
+  --text-h4: 1.25rem;
+  --text-h5: 1.05rem;
+  --text-lead: 1.2rem;
+  --text-body: 1rem;
+  --text-small: 0.875rem;
+
+  --radio: 14px;
+  --linea: 1px solid color-mix(in srgb, var(--empolvado) 26%, transparent);
+  --cristal: color-mix(in srgb, var(--ciruela) 72%, transparent);
+  --brillo: 0 0 28px color-mix(in srgb, var(--electrico) 38%, transparent);
+  --sombra: 0 30px 80px rgb(17 13 16 / 0.65);
+  /* Filo metálico: una línea de luz que recorre el borde de arriba abajo */
+  --filo: linear-gradient(150deg, var(--reflejo), var(--empolvado) 22%, var(--burdeos) 50%, var(--burdeos) 72%, var(--suave));
+}
+
+/* --- Página a todo el ancho --- */
+
+.stApp { background: var(--negro); color: var(--perla); }
+[data-testid="stHeader"] { display: none; }
+.stMainBlockContainer { max-width: none; padding: 0; font-family: var(--font-body); font-size: var(--text-body); }
+.stMainBlockContainer > [data-testid="stVerticalBlock"] { gap: 0; }
+
+[class*="st-key-seccion_"] {
+  position: relative;
+  padding: clamp(3rem, 7vw, 6rem) max(1.25rem, calc((100% - 1120px) / 2));
+  gap: 2rem;
+}
+.st-key-seccion_portada {
+  overflow: hidden;
+  padding-top: clamp(1.75rem, 3vw, 2.5rem);
+  padding-bottom: clamp(8rem, 14.5vw, 12rem);
+  background: url("app/static/luz_portada.webp") right top / 100% 100%;
+}
+.st-key-seccion_resultado { background: url("app/static/luz_resultado.webp") left center / 100% 100%; }
+.st-key-seccion_pie { background: url("app/static/luz_pie.webp") right bottom / 100% 100%; }
+
+/* El formulario es un panel de cristal que se monta sobre la portada. */
+.st-key-seccion_entrada { padding-top: 0; z-index: 2; }
+.st-key-panel {
+  position: relative;
+  margin-top: clamp(-6rem, -8vw, -4rem);
+  padding: clamp(1.25rem, 3.5vw, 2.75rem);
+  gap: 1.75rem;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--ciruela) 82%, transparent);
+  backdrop-filter: blur(22px);
+  box-shadow: var(--sombra);
+}
+
+/* Borde de cromo del panel, de la hoja y de mi tarjeta. */
+.st-key-panel::before, .hoja::before, .autora::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--filo);
+  mask: linear-gradient(var(--negro) 0 0) content-box exclude, linear-gradient(var(--negro) 0 0);
+  pointer-events: none;
+}
+
+/* --- Titulares --- */
+
+.stMainBlockContainer :is(h1, h2, h3, h4, h5, h6) {
+  margin: 0;
+  padding: 0;
+  color: var(--perla);
+  font-family: var(--font-heading);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.stMainBlockContainer :is(h1, h2) { font-weight: 300; letter-spacing: -0.045em; }
+.stMainBlockContainer h1 { font-size: var(--text-h1); line-height: 1; max-width: 9em; }
+.stMainBlockContainer h2 { font-size: var(--text-h2); line-height: 1.08; }
+.stMainBlockContainer h3 { font-size: var(--text-h3); }
+.stMainBlockContainer h4 { font-size: var(--text-h4); }
+.stMainBlockContainer :is(h5, h6) { font-size: var(--text-h5); }
+
+.titular em {
+  color: var(--intenso);
+  font-family: var(--font-accent);
+  font-weight: 400;
+  font-style: italic;
+  font-size: 1.2em;
+  line-height: 0.8;
+  letter-spacing: -0.02em;
+}
+
+.marca { margin: 0 0 clamp(2rem, 5vw, 4rem); font-family: var(--font-code); font-size: var(--text-body); letter-spacing: 0.12em; color: var(--perla); }
+.entradilla { margin: 1rem 0 0; max-width: 32rem; font-size: var(--text-lead); line-height: 1.6; color: var(--cromo); }
+.nota { margin: 0; max-width: 42rem; line-height: 1.65; color: var(--cromo); }
+.nota + .nota { margin-top: 0.6rem; font-weight: 600; color: var(--suave); }
+
+/* --- Formulario --- */
+
+.stMainBlockContainer label p { font-size: var(--text-h5); font-weight: 600; color: var(--perla); }
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p { font-size: var(--text-small); line-height: 1.55; color: var(--gris); opacity: 1; }
+[data-testid="stFileUploaderDropzoneInstructions"] *,
+[data-testid="stFileUploaderFile"] small, [data-testid="stFileUploaderFileName"], [data-testid="stFileUploaderFileName"] ~ *,
+.stFileUploader button, .stFileUploader button [data-testid="stIconMaterial"] { color: var(--perla); opacity: 1; }
+
+[data-testid="stFileUploaderDropzone"], [data-testid="stTextAreaRootElement"] {
+  background: color-mix(in srgb, var(--negro) 62%, transparent);
+  border: 1px solid color-mix(in srgb, var(--empolvado) 62%, transparent);
+  border-radius: var(--radio);
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+[data-testid="stFileUploaderDropzone"] { min-height: 6.5rem; align-items: center; }
+[data-testid="stFileUploaderDropzone"]:is(:hover, :focus-within), [data-testid="stTextAreaRootElement"]:is(:hover, :focus-within) {
+  border-color: var(--intenso);
+}
+[data-testid="stTextAreaRootElement"]:focus-within { box-shadow: 0 0 0 1px var(--intenso), var(--brillo); }
+.stTextArea textarea { color: var(--perla); line-height: 1.6; caret-color: var(--intenso); }
+.stTextArea textarea::placeholder { color: var(--gris); opacity: 1; }
+
+.stButton button, .stDownloadButton button, [data-testid="stFileUploaderDropzone"] button {
+  border-radius: 999px;
+  border: 1px solid var(--electrico);
+  background: transparent;
+  color: var(--perla);
+  transition: background-color 0.25s, border-color 0.25s, box-shadow 0.25s, transform 0.25s;
+}
+.stButton button, .stDownloadButton button { min-height: 3.25rem; padding: 0.6rem 2rem; }
+.stButton button p, .stDownloadButton button p { font-family: var(--font-body); font-size: 1.05rem; font-weight: 600; }
+.stMainBlockContainer :is(.stButton, .stDownloadButton, .stFileUploader) button:is(:hover, :active) {
+  background: color-mix(in srgb, var(--electrico) 16%, transparent);
+  border-color: var(--suave);
+  color: var(--perla);
+  box-shadow: var(--brillo);
+}
+/* Sobre el rosa el texto va en negro: en blanco no se lee bien. */
+.stMainBlockContainer .stButton button[data-testid="stBaseButton-primary"],
+.stMainBlockContainer .stButton button[data-testid="stBaseButton-primary"]:is(:hover, :active) {
+  border-color: transparent;
+  background: linear-gradient(100deg, var(--electrico), var(--intenso) 45%, var(--suave)) border-box;
+  color: var(--negro);
+}
+.stMainBlockContainer :is(.stButton, .stDownloadButton) button:hover { transform: translateY(-2px); }
+.stMainBlockContainer :is(button, [role="tab"]):focus-visible { outline: 2px solid var(--reflejo); outline-offset: 4px; }
+
+/* Avisos de Streamlit (traen azul, rojo y verde por defecto). */
+[data-testid="stAlertContainer"] {
+  background: color-mix(in srgb, var(--burdeos) 70%, transparent);
+  border: 1px solid var(--electrico);
+  border-radius: var(--radio);
+}
+[data-testid="stAlertContainer"] * { color: var(--perla); }
+
+/* --- Resultado: la nota dentro del halo de cromo --- */
+
+.resumen { display: grid; grid-template-columns: minmax(17rem, 5fr) 7fr; gap: clamp(2rem, 6vw, 5rem); align-items: center; }
+.total { margin: 0; text-align: center; color: var(--cromo); line-height: 1.6; overflow-wrap: anywhere; }
+.total strong {
+  position: relative;
+  display: grid;
+  place-content: center;
+  width: min(100%, 23rem);
+  aspect-ratio: 1;
+  margin: 0 auto 0.5rem;
+  font-family: var(--font-heading);
+  font-weight: 300;
+  font-size: clamp(6rem, 11vw, 8.5rem);
+  line-height: 1;
+  letter-spacing: -0.06em;
+  color: var(--perla);
+}
+.total strong::before { content: ""; position: absolute; inset: 0; background: url("app/static/cromo.webp") center / contain no-repeat; }
+.partes { display: grid; }
+.parte { display: grid; grid-template-columns: 1fr auto; gap: 0.3rem 1.5rem; align-items: center; padding: 1.75rem 0; border-top: var(--linea); }
+.parte:last-child { border-bottom: var(--linea); }
+.parte p { margin: 0; grid-column: 1; line-height: 1.55; color: var(--cromo); }
+.parte b { grid-column: 2; grid-row: 1 / 3; font-family: var(--font-heading); font-weight: 300; font-size: 3.5rem; line-height: 1; letter-spacing: -0.05em; color: var(--suave); }
+.parte b.sin { font-size: var(--text-h4); letter-spacing: 0; color: var(--gris); }
+
+/* --- Sugerencias --- */
+
+.st-key-seccion_sugerencias { background: linear-gradient(var(--negro), var(--burdeos) 45%, var(--ciruela)); }
+.st-key-seccion_sugerencias ol { list-style: none; counter-reset: n; margin: 0; padding: 0 0 1rem; max-width: 56rem; }
+.st-key-seccion_sugerencias li {
+  counter-increment: n;
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  align-items: baseline;
+  margin: 0;
+  padding: 1.1rem 0;
+  border-top: var(--linea);
+  font-size: 1.15rem;
+  line-height: 1.6;
+}
+.st-key-seccion_sugerencias li span { min-width: 0; overflow-wrap: anywhere; }
+.st-key-seccion_sugerencias li::before {
+  content: counter(n);
+  font-family: var(--font-accent);
+  font-style: italic;
+  font-size: 3rem;
+  line-height: 0.8;
+  color: var(--intenso);
+}
+
+/* --- Detalle: pestañas, filas y tablas --- */
+
+.st-key-seccion_detalle { background: linear-gradient(var(--ciruela), var(--negro)); }
+.stTabs [role="tablist"] { gap: 2rem; }
+.stTabs [role="tab"] { min-height: 3rem; }
+.stTabs [role="tab"] p { font-size: var(--text-h5); font-weight: 500; letter-spacing: 0.02em; color: var(--gris); transition: color 0.25s; }
+.stTabs [role="tab"]:hover p { color: var(--perla); }
+.stTabs [role="tab"][aria-selected="true"] p { color: var(--suave); }
+.stMainBlockContainer .stTabs h3 { padding: 1.5rem 0 1rem; }
+
+.filas { display: grid; gap: 0.75rem; padding-top: 1rem; }
+.fila {
+  display: grid;
+  grid-template-columns: 11.5rem 1fr;
+  gap: 0.4rem 1.5rem;
+  align-items: start;
+  padding: 1.25rem 1.5rem;
+  border: var(--linea);
+  border-radius: var(--radio);
+  background: var(--cristal);
+  transition: border-color 0.25s, background-color 0.25s;
+}
+.fila:hover { border-color: var(--empolvado); background: color-mix(in srgb, var(--burdeos) 45%, transparent); }
+.fila strong { font-size: var(--text-h5); font-weight: 600; }
+.fila p { margin: 0.25rem 0 0; line-height: 1.6; color: var(--cromo); }
+/* La suma de la nota, debajo del resumen. */
+.cuenta { margin: 1.5rem 0 0; color: var(--lavanda); font-size: 1rem; }
+
+/* El estado se distingue por el relleno y por la palabra, no solo por el color. */
+.estado {
+  justify-self: start;
+  padding: 0.2rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid var(--cromo);
+  font-family: var(--font-code);
+  font-size: var(--text-small);
+  font-weight: 500;
+}
+.estado.bien { background: linear-gradient(120deg, var(--reflejo), var(--lavanda)); color: var(--negro); }
+.estado.duda { color: var(--perla); }
+.estado.mal { background: var(--electrico); border-color: var(--electrico); color: var(--negro); }
+
+.tabla { overflow-x: auto; border: var(--linea); border-radius: var(--radio); background: var(--cristal); }
+.tabla table { width: 100%; border-collapse: collapse; color: var(--perla); }
+.tabla th, .tabla td { padding: 0.85rem 1.5rem; text-align: left; border: 0; }
+.tabla th { background: color-mix(in srgb, var(--burdeos) 65%, transparent); font-family: var(--font-code); font-size: var(--text-small); font-weight: 500; color: var(--suave); }
+.tabla td { border-top: var(--linea); }
+.tabla td:first-child { font-weight: 600; }
+.tabla td + td { color: var(--cromo); }
+.tabla tbody tr { transition: background-color 0.2s; }
+.tabla tbody tr:hover { background: color-mix(in srgb, var(--burdeos) 40%, transparent); }
+
+[data-testid="stCode"] pre { background: var(--cristal); border: var(--linea); border-radius: var(--radio); }
+[data-testid="stCode"] code { font-size: var(--text-small); line-height: 1.7; color: var(--perla); }
+
+/* --- Portada: un CV escrito como código y corregido, con una cinta de cromo detrás --- */
+
+.hoja {
+  position: relative;
+  max-width: 23.5rem;
+  margin: clamp(2rem, 6vw, 5rem) 2rem -12rem auto;
+  padding: 0 0 3rem;
+  border-radius: 20px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--burdeos) 62%, transparent), color-mix(in srgb, var(--negro) 78%, transparent) 60%);
+  backdrop-filter: blur(14px);
+  color: var(--perla);
+  box-shadow: var(--sombra);
+}
+.hoja .archivo { margin: 0; padding: 1rem 1.5rem; border-bottom: var(--linea); font-family: var(--font-code); font-size: 0.92rem; letter-spacing: 0.04em; color: var(--suave); }
+.hoja ol { counter-reset: l; margin: 0; padding: 1rem 1rem 0; list-style: none; }
+.hoja li { counter-increment: l; margin: 0; padding: 0; font-family: var(--font-code); font-size: 0.9rem; line-height: 1.9; white-space: pre; }
+.hoja li::before { content: counter(l); display: inline-block; width: 1.5rem; margin-right: 0.9rem; text-align: right; color: var(--gris); }
+.hoja li i { font-style: normal; color: var(--lavanda); }
+.hoja li b { font-weight: 500; }
+.hoja mark { padding: 0; background: none; color: var(--intenso); font-weight: 500; }
+.rodeado { position: relative; }
+.rodeado::after { content: ""; position: absolute; inset: -0.3rem -0.8rem; border: 1px solid var(--electrico); border-radius: 999px; box-shadow: var(--brillo); }
+.hoja .a-mano { position: absolute; top: 20.1rem; right: 1.5rem; margin: 0; font-family: var(--font-accent); font-style: italic; font-size: 1.6rem; line-height: 1; color: var(--suave); }
+
+/* Una cinta de cromo cruza por detrás de la hoja. */
+.st-key-seccion_portada::before {
+  --ancho: 50rem;
+  content: "";
+  position: absolute;
+  top: -1.25rem;
+  right: calc(max(1.25rem, (100% - 1120px) / 2) - 10rem);
+  width: var(--ancho);
+  aspect-ratio: 10 / 7;
+  background: url("app/static/cinta.webp") center / contain no-repeat;
+  mask: linear-gradient(var(--negro) 70%, transparent 96%);
+  pointer-events: none;
+  animation: ondear 12s ease-in-out infinite alternate;
+}
+.st-key-seccion_portada > * { position: relative; z-index: 1; }
+
+/* --nota va de 0 a 100 */
+.anillo { position: relative; display: grid; place-content: center; aspect-ratio: 1; border-radius: 50%; text-align: center; }
+.anillo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(var(--electrico), var(--suave) calc(var(--nota) * 1%), color-mix(in srgb, var(--empolvado) 25%, transparent) 0);
+  mask: radial-gradient(closest-side, transparent calc(100% - 4px), var(--negro) calc(100% - 3px));
+}
+.anillo b { font-family: var(--font-heading); font-weight: 300; line-height: 1; letter-spacing: -0.04em; }
+.anillo.mini { position: absolute; z-index: 1; top: -2rem; right: -1.6rem; width: 5.75rem; background: var(--negro); color: var(--perla); box-shadow: var(--brillo); }
+.anillo.mini b { font-size: 2.2rem; }
+
+@keyframes ondear { from { transform: translateY(-5px) rotate(-0.6deg); } to { transform: translateY(5px) rotate(0.8deg); } }
+@keyframes entrar { from { opacity: 0; transform: translateY(18px); } }
+.titular.claro, .entradilla, .hoja, .resumen { animation: entrar 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.entradilla { animation-delay: 0.12s; }
+.hoja { animation-delay: 0.2s; }
+
+/* El cargador de Streamlit viene en inglés: le cambio los textos. */
+[data-testid="stFileUploaderDropzone"] button[data-testid="stBaseButton-secondary"] p,
+[data-testid="stFileUploaderDropzoneInstructions"] span { font-size: 0; }
+[data-testid="stFileUploaderDropzone"] button[data-testid="stBaseButton-secondary"] p::after { content: "Elegir PDF"; font-size: 1rem; }
+[data-testid="stFileUploaderDropzoneInstructions"] span::after { content: "o arrástralo aquí (máximo 10 MB)"; font-size: var(--text-small); }
+
+/* --- Pie: mi tarjeta --- */
+
+.autora {
+  position: relative;
+  max-width: 27rem;
+  margin-left: auto;
+  padding: 1.75rem 2rem;
+  border-radius: 20px;
+  background: linear-gradient(140deg, color-mix(in srgb, var(--burdeos) 80%, transparent), color-mix(in srgb, var(--negro) 70%, transparent) 70%);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--sombra);
+}
+.autora p { margin: 0; color: var(--cromo); }
+.autora .autora-cabecera, .autora dt { font-family: var(--font-code); font-size: var(--text-small); font-weight: 400; color: var(--suave); }
+.autora .autora-nombre { margin: 2rem 0 0.3rem; font-family: var(--font-heading); font-weight: 300; font-size: clamp(1.8rem, 3.2vw, 2.4rem); line-height: 1.15; letter-spacing: -0.035em; color: var(--perla); }
+.autora dl { display: flex; gap: 2.5rem; margin: 1.75rem 0 0; padding: 1.1rem 0 0; border-top: var(--linea); }
+.stMainBlockContainer .autora :is(dt, dd) { margin: 0; padding: 0; }
+.autora dd { font-size: var(--text-h5); font-weight: 600; color: var(--perla); }
+
+/* Tableta y ventanas estrechas: hoja y cinta más pequeñas para que no pisen el titular. */
+@media (max-width: 1100px) {
+  .st-key-seccion_portada::before { --ancho: clamp(27rem, 62vw, 40rem); top: -0.75rem; right: calc(10.5rem - var(--ancho) * 0.475); }
+  .hoja { max-width: 17rem; margin-right: 0.75rem; }
+  .hoja li { font-size: clamp(0.64rem, 1.4vw, 0.72rem); }
+  .hoja li::before { width: 1.2rem; margin-right: 0.7rem; }
+  .hoja .a-mano { top: calc(4.5rem + 17.4 * clamp(0.64rem, 1.4vw, 0.72rem)); right: 1rem; font-size: 1.3rem; }
+  .anillo.mini { right: -0.9rem; width: 4.75rem; }
+  .anillo.mini b { font-size: 1.8rem; }
+}
+@media (max-width: 700px) {
+  .st-key-seccion_portada { background-size: 220% 100%; background-position: 85% top; }
+  .st-key-seccion_portada::before { --ancho: 35rem; top: auto; bottom: -0.4rem; right: calc(50% - var(--ancho) * 0.475); }
+  .hoja { max-width: 19.5rem; margin: 2.5rem auto -16rem; }
+  .hoja li { font-size: 0.82rem; }
+  .hoja .a-mano { top: 18.6rem; right: 1rem; font-size: 1.4rem; }
+  .anillo.mini { right: -0.4rem; }
+  .resumen { grid-template-columns: 1fr; }
+  .total strong { width: min(100%, 18rem); }
+  .fila { grid-template-columns: 1fr; }
+  .st-key-seccion_sugerencias li { grid-template-columns: 3rem 1fr; }
+  .stTabs [role="tablist"] { gap: 1.25rem; }
+  .tabla th, .tabla td { padding-inline: 1rem; }
+  .autora { padding: 1.5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

@@ -3,7 +3,7 @@
 import io
 import re
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import pdfplumber
@@ -12,6 +12,8 @@ import pdfplumber
 MINIMO_LETRAS = 100
 # Ignoro las imágenes más pequeñas (en puntos): suelen ser iconos o adornos, no fotos.
 LADO_MINIMO_IMAGEN = 40
+# Una foto de carné ocupa poco y va arriba: hasta este trozo de la página la doy por buena.
+AREA_MAXIMA_FOTO = 0.06
 
 
 class ErrorLectura(Exception):
@@ -25,6 +27,8 @@ class DocumentoCV:
     tablas: int = 0
     imagenes: int = 0
     columnas: bool = False
+    fotos: int = 0  # de esas imágenes, cuántas parecen la foto de la cabecera
+    enlaces: list = field(default_factory=list)  # direcciones a las que lleva algún enlace
 
     @property
     def tiene_texto(self):
@@ -48,8 +52,10 @@ def leer_cv(origen):
                 texto="\n".join(textos).strip(),
                 paginas=len(pdf.pages),
                 tablas=sum(_contar_tablas(pagina) for pagina in pdf.pages),
-                imagenes=sum(_contar_imagenes(pagina) for pagina in pdf.pages),
+                imagenes=sum(len(_imagenes_grandes(pagina)) for pagina in pdf.pages),
                 columnas=any(_tiene_columnas(pagina) for pagina in pdf.pages),
+                fotos=sum(_es_foto(imagen, pdf.pages[0]) for imagen in _imagenes_grandes(pdf.pages[0])),
+                enlaces=list(dict.fromkeys(e["uri"] for pagina in pdf.pages for e in pagina.hyperlinks if e.get("uri"))),
             )
     except Exception as error:  # los capturo todos: pdfplumber lanza errores muy distintos
         if "password" in repr(error).lower():
@@ -85,12 +91,17 @@ def _contar_tablas(pagina):
     return total
 
 
-def _contar_imagenes(pagina):
-    return sum(
-        1
-        for imagen in pagina.images
+def _imagenes_grandes(pagina):
+    return [
+        imagen for imagen in pagina.images
         if imagen["width"] >= LADO_MINIMO_IMAGEN and imagen["height"] >= LADO_MINIMO_IMAGEN
-    )
+    ]
+
+
+def _es_foto(imagen, pagina):
+    """Pequeña y en el tercio de arriba: casi seguro que es la foto."""
+    area = imagen["width"] * imagen["height"] / float(pagina.width * pagina.height)
+    return area <= AREA_MAXIMA_FOTO and imagen["top"] < float(pagina.height) / 3
 
 
 def _tiene_columnas(pagina):

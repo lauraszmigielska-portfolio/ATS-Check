@@ -1,34 +1,45 @@
 {
   "Lenguajes de programación": [
     "Python", "Java", "JavaScript", "TypeScript", "C", "C++", "C#", "PHP", "Ruby", "Go", "Rust",
-    "Kotlin", "Swift", "Scala", "R", "SQL", "HTML", "CSS", "Bash", "PowerShell", "VBA", "MATLAB"
+    "Kotlin", "Swift", "Scala", "R", "SQL", "HTML", "CSS", "Bash", "PowerShell", "VBA", "MATLAB", "XML", "XSL", "JSON",
+    "COBOL", "PL/SQL", "Java EE"
   ],
   "Desarrollo": [
     "React", "Angular", "Vue.js", "Node.js", "Django", "Flask", "FastAPI", "Spring", ".NET", "Laravel",
     "Streamlit", "Frontend", "Backend", "Full stack", "API REST", "GraphQL", "Microservicios",
-    "WordPress", "Git", "GitHub", "GitLab", "Pruebas automatizadas", "pytest", "Selenium"
+    "WordPress", "Git", "GitHub", "GitLab", "Pruebas automatizadas", "pytest", "Selenium",
+    "SOAP", "Servicios web", "Hibernate", "Maven", "Nexus", "jQuery", "JUnit", "Postman", "Cypress", "Cucumber",
+    "Robot Framework", "Pruebas de software", "Android", "iOS", "Flutter", "Symfony", "Next.js", "Bootstrap"
   ],
   "Datos e inteligencia artificial": [
     "Análisis de datos", "Visualización de datos", "Machine learning", "Deep learning",
     "Inteligencia artificial", "IA generativa", "Procesamiento del lenguaje natural", "Estadística",
     "Big data", "ETL", "Data warehouse", "Business intelligence", "pandas", "NumPy", "scikit-learn",
-    "TensorFlow", "PyTorch", "Spark", "Airflow", "dbt", "Power BI", "Tableau", "Looker", "Excel"
+    "TensorFlow", "PyTorch", "Spark", "Airflow", "dbt", "Power BI", "Tableau", "Looker", "Excel", "DAX",
+    "Databricks", "Microsoft Fabric"
   ],
   "Bases de datos": [
-    "MySQL", "PostgreSQL", "SQL Server", "Oracle", "MongoDB", "Redis", "SQLite", "BigQuery", "Snowflake"
+    "MySQL", "PostgreSQL", "SQL Server", "Oracle", "MongoDB", "Redis", "SQLite", "BigQuery", "Snowflake",
+    "NoSQL", "Elasticsearch"
   ],
   "Nube y sistemas": [
     "AWS", "Azure", "Google Cloud", "Docker", "Kubernetes", "Terraform", "Jenkins", "CI/CD", "DevOps",
-    "Linux", "Windows Server", "Active Directory", "Redes", "Ciberseguridad", "ITIL", "Soporte técnico"
+    "Linux", "Windows Server", "Active Directory", "Redes", "Ciberseguridad", "ITIL", "Soporte técnico",
+    "ALM", "Ansible", "SonarQube", "Kafka", "Cloud", "Despliegues", "ServiceNow", "SharePoint"
   ],
   "Gestión": [
     "Gestión de proyectos", "Gestión de equipos", "Gestión de producto", "Metodologías ágiles", "Scrum",
     "Kanban", "Jira", "Confluence", "Trello", "Notion", "Asana", "PMP", "Lean", "Six Sigma", "KPI",
-    "Gestión de presupuestos", "Gestión de riesgos", "Mejora de procesos"
+    "Gestión de presupuestos", "Gestión de riesgos", "Mejora de procesos",
+    "Gestión del backlog", "Priorización de tareas", "Análisis funcional", "Seguimiento de entregas",
+    "Gestión de dependencias", "Interlocución con usuarios y clientes",
+    "Requisitos funcionales", "Documentación funcional", "Historias de usuario", "Criterios de aceptación",
+    "Validación funcional", "Seguimiento funcional", "Refinamiento", "Ceremonias ágiles", "Puesta en marcha",
+    "Mantenimiento evolutivo", "Mapas de procesos"
   ],
   "Oficina y administración": [
     "Microsoft Office", "Word", "PowerPoint", "Outlook", "Microsoft Teams", "Access", "Google Workspace",
-    "SAP", "ERP", "CRM", "Salesforce", "HubSpot", "Contabilidad", "Facturación", "Nóminas",
+    "SAP", "ERP", "CRM", "Salesforce", "HubSpot", "Contabilidad", "Finanzas", "IFRS", "Reporting regulatorio", "Banca", "Facturación", "Nóminas",
     "Gestión documental", "Recursos humanos", "Selección de personal", "Compras", "Logística", "RGPD"
   ],
   "Marketing, ventas y diseño": [

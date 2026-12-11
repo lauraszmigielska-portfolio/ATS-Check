@@ -10,14 +10,16 @@ from PIL import Image
 
 from ats_check.analysis import analizar
 from ats_check.dates import buscar_periodos, sumar_anios
+from ats_check.evidence import citar
 from ats_check.extract import DocumentoCV, ErrorLectura, leer_cv, leer_oferta
-from ats_check.format_checks import AVISO, BIEN, ERROR, TELEFONO, revisar_formato
-from ats_check.keywords import cargar_habilidades, comparar_palabras
+from ats_check.format_checks import AVISO, BIEN, ERROR, INFO, TELEFONO, revisar_formato
+from ats_check.keywords import cargar_habilidades, comparar_palabras, otras_palabras_frecuentes
 from ats_check.report import crear_informe, sugerencias
 from ats_check.requirements_check import (
-    CUMPLE, NO_CUMPLE, REVISAR, anios_pedidos, buscar_idiomas, buscar_titulos, comprobar_requisitos,
+    CUMPLE, MENCIONADO, NO_CUMPLE, PARCIAL, REVISAR, RIESGO,
+    anios_pedidos, buscar_idiomas, buscar_titulos, comprobar_requisitos, puesto_pedido,
 )
-from ats_check.scoring import puntuar
+from ats_check.scoring import numero, peso_requisito, puntos_requisito, puntuar
 from ats_check.text_utils import dividir_oferta, limpiar_palabras
 
 EJEMPLOS = Path(__file__).parent.parent / "samples"
@@ -71,6 +73,16 @@ def test_cuenta_tablas():
     assert leer_cv(bytes(pdf.output())).tablas == 1
 
 
+def test_lee_la_foto_y_los_enlaces():
+    pdf = FPDF()
+    pdf.add_page()
+    pdf.set_font("Helvetica", size=10)
+    pdf.image(Image.new("RGB", (300, 300), "gray"), x=170, y=10, w=25)
+    pdf.cell(0, 10, "Ver prototipo", link="https://example.com/prototipo", new_x="LMARGIN", new_y="NEXT")
+    cv = leer_cv(bytes(pdf.output()))
+    assert (cv.imagenes, cv.fotos, cv.enlaces) == (1, 1, ["https://example.com/prototipo"])
+
+
 def test_pdf_con_contrasena():
     pdf = FPDF()
     pdf.add_page()
@@ -100,6 +112,115 @@ def test_secciones_de_la_oferta():
     assert secciones["Formación en Azure"] == "ignorar"
 
 
+def test_la_empresa_que_se_presenta_al_final_no_pide_nada():
+    secciones = dict(dividir_oferta("Deseable\nGit\nGrupo Digital\nSomos un equipo experto en Cloud."))
+    assert secciones == {
+        "Deseable": "deseable", "Git": "deseable",
+        "Grupo Digital": "ignorar", "Somos un equipo experto en Cloud.": "ignorar",
+    }
+
+
+def test_experiencia_dentro_de_condiciones():
+    secciones = dict(dividir_oferta("Condiciones\nSalario: según valía\nExperiencia: entre 3 y 8 años"))
+    assert secciones["Salario: según valía"] == "ignorar"
+    assert secciones["Experiencia: entre 3 y 8 años"] == "requisito"
+
+
+@pytest.mark.parametrize("titulo, seccion", [
+    ("What We’re Looking For", "requisito"), ("Who you are", "requisito"), ("What you'll need:", "requisito"),
+    ("Skills & Experience", "requisito"), ("¿Qué necesitas para encajar?", "requisito"), ("About you", "requisito"),
+    ("What You'll Do", "general"), ("Your role", "general"), ("¿Cuál será tu misión?", "general"),
+    ("Nice-to-haves", "deseable"), ("Preferred qualifications", "deseable"),
+    ("About Acme", "ignorar"), ("Why join us?", "ignorar"), ("Perks & Benefits", "ignorar"),
+    ("¿Qué podemos ofrecerte?", "ignorar"),
+])
+def test_titulos_de_oferta(titulo, seccion):
+    # Empiezo con la sección contraria para comprobar que el título la cambia.
+    antes = "Requisitos" if seccion == "ignorar" else "Sobre nosotros"
+    assert dict(dividir_oferta(f"{antes}\nAlgo\n{titulo}\nPython y SQL"))["Python y SQL"] == seccion
+
+
+@pytest.mark.parametrize("linea", ["Experiencia en funciones administrativas", "We are looking for someone with SQL"])
+def test_una_frase_no_es_un_titulo(linea):
+    assert dict(dividir_oferta(f"Requisitos\n{linea}\nPython"))["Python"] == "requisito"
+
+
+def test_si_no_entiende_los_titulos_lee_la_oferta_entera():
+    oferta = "About us\nAcme builds software.\nThe fun part\nExperience with Scrum and Jira.\nYou will use Excel daily."
+    assert {"Scrum", "Jira", "Excel"} <= nombres(comparar_palabras("", oferta))
+    assert [r.pedido for r in comprobar_requisitos("", oferta, HOY)] == ["Experience with Scrum and Jira"]
+
+
+OFERTA_INGLES = """About Us
+Acme is a global consultancy.
+What You'll Do
+Gather business requirements and write user stories.
+What We're Looking For
+2+ years of experience as a Business Analyst.
+Strong knowledge of SQL and Jira.
+Excellent communication skills.
+What We Offer
+Training in Azure."""
+
+
+def test_oferta_y_cv_en_ingles():
+    """Con una oferta así la app no leía nada y aun así ponía un 90."""
+    cv = "Profile\nInitiative and communication\nWork experience\nBusiness Analyst 01/2022 - 12/2024\n- Reports in SQL"
+    analisis = analizar(DocumentoCV(cv), OFERTA_INGLES, HOY)
+    assert analisis.puntuacion.comparada
+    assert [r.estado for r in analisis.requisitos] == [CUMPLE, CUMPLE, PARCIAL, CUMPLE]
+    assert "Azure" not in nombres(analisis.palabras)
+    assert "Training in Azure." in analisis.ignoradas
+
+
+OFERTA_BANCO = """Acerca del empleo
+About Banco Inventado
+We are Banco Inventado, a bank in 64 countries. We provide the expertise to handle reforms.
+MISSION
+As an IT Project Owner – Business Analyst, you will lead the delivery of solutions.
+What You’ll Do
+Translate business requirements into functional specifications, user stories, and process maps.
+What You’ll Bring
+Master’s degree in Accounting/Finance or an Engineering degree with finance knowledge.
+2 years of experience in Finance or Project Management within the banking sector.
+Proven experience implementing International Financial Reporting Standards (IFRS).
+Fluent English (B2 minimum); French knowledge is a plus.
+Proficiency in Microsoft Office, SharePoint, and Jira (or similar Agile tools).
+Experience as a BA in Finance systems or accounting interfaces (preferred).
+Ability to simplify complex data and interact with different hierarchical levels.
+OUR PERKS
+31 vacation days.
+Diversity and inclusion commitment
+We foster creativity and efficiency."""
+
+
+def test_oferta_de_banco_en_ingles():
+    """La oferta que se quedaba sin leer, con el nombre de la empresa cambiado."""
+    cv = "Business Analyst\nExperience\nBusiness Analyst 01/2023 - 12/2025\n- Link between teams\nLanguages\nEnglish B2"
+    analisis = analizar(DocumentoCV(cv), OFERTA_BANCO, HOY)
+    pedidos = {r.pedido: (r.estado, r.obligatorio) for r in analisis.requisitos}
+    assert pedidos["Inglés B2"] == (CUMPLE, True)
+    assert pedidos["Francés"] == (NO_CUMPLE, False)
+    assert {"IFRS", "SharePoint", "Jira", "Finanzas", "Mapas de procesos"} <= nombres(analisis.palabras)
+    assert not {"You", "Bring", "BA", "Creatividad"} & nombres(analisis.palabras)
+    assert (analisis.puesto, analisis.puesto_en_titular) == ("IT Project Owner – Business Analyst", True)
+    de_ba = next(r for r in analisis.requisitos if "as a BA" in r.pedido)
+    assert "En ese puesto sumas 3 años" in de_ba.detalle  # BA = Business Analyst
+
+
+def test_unas_siglas_y_su_nombre_son_lo_mismo():
+    oferta = "Requisitos\nExperiencia con Global Widget Framework (GWF)"
+    assert nombres(comparar_palabras("", oferta)) == {"Global Widget Framework"}
+    assert comparar_palabras("GWF", oferta)[0].encontrada
+
+
+def test_sin_nada_que_comparar_no_hay_nota():
+    analisis = analizar(DocumentoCV("Python " * 30), "Hola, esto no es una oferta.", HOY)
+    assert not analisis.puntuacion.comparada
+    informe = crear_informe(analisis)
+    assert "No hay nota" in informe and "/ 100" not in informe
+
+
 # --- Palabras clave ---
 
 def test_todos_los_sinonimos_apuntan_a_una_habilidad():
@@ -109,6 +230,7 @@ def test_todos_los_sinonimos_apuntan_a_una_habilidad():
     conocidas = {h.nombre for h in cargar_habilidades()}
     usadas = {c for c in sinonimos if not c.startswith("_")}
     usadas |= set(sinonimos["_distinguir_mayusculas"]) | set(sinonimos["_solo_variantes"])
+    usadas |= set(sinonimos["_solo_en_el_cv"]) | set(sinonimos["_parecidas"])
     assert usadas <= conocidas
 
 
@@ -145,6 +267,21 @@ def test_los_estudios_no_son_habilidades():
     assert nombres(palabras) == {"Python"}
 
 
+@pytest.mark.parametrize("linea, esperadas", [
+    ("Experiencia con Git y Quarkus", {"Git", "Quarkus"}),  # Quarkus no está en skills.json
+    ("Experience with Apache Iceberg", {"Apache Iceberg"}),
+    ("Manejo de A3ERP", {"A3ERP"}),
+    ("Manejo de A3ERP y Sage 50", {"A3ERP", "Sage"}),
+    ("FP Grado Superior en Administración y Finanzas", set()),
+    ("Residencia en Getafe", set()),
+    ("Inglés - Nivel Avanzado", set()),
+    ("Puntualidad", set()),
+    ("Strong Planning and Writing Skills", set()),
+])
+def test_detecta_herramientas_que_no_conoce(linea, esperadas):
+    assert nombres(comparar_palabras("", "Requisitos:\n" + linea)) == esperadas
+
+
 def test_ordena_por_importancia():
     palabras = comparar_palabras("", "Requisitos:\nPython\nDeseable:\nDocker, Docker, Docker")
     assert [(p.nombre, p.importancia) for p in palabras] == [("Python", "alta"), ("Docker", "baja")]
@@ -174,6 +311,7 @@ def test_anios_pedidos(frase, esperado):
     ("Fluent English and basic French", {"Inglés": "C1", "Francés": "A2"}),
     ("Español: nativo\nInglés\nB1", {"Español": "C2", "Inglés": "B1"}),
     ("Trabajé en El Corte Inglés", {}),
+    ("Fluent English (B2 minimum)", {"Inglés": "B2"}),
 ])
 def test_buscar_idiomas(texto, esperado):
     assert buscar_idiomas(texto) == esperado
@@ -201,6 +339,222 @@ def test_estados_de_los_requisitos():
 def test_experiencia_sin_fechas_queda_por_confirmar():
     [requisito] = comprobar_requisitos("Trabajé en una tienda", "2 años de experiencia", HOY)
     assert requisito.estado == REVISAR
+
+
+@pytest.mark.parametrize("cv, linea, estado", [
+    ("Experiencia\nAPI con Java y SQL", "Conocimientos de Java y SQL", CUMPLE),
+    ("Proyectos\nAPI con Java y SQL", "Conocimientos de Java y SQL", CUMPLE),
+    ("Habilidades\nJava y SQL", "Conocimientos de Java y SQL", MENCIONADO),
+    ("Analista Java y SQL", "Conocimientos de Java y SQL", MENCIONADO),  # solo en el titular
+    ("Experiencia\nJava\nHabilidades\nSQL", "Conocimientos de Java y SQL", PARCIAL),
+    ("Experiencia\nJava", "Conocimientos de Java y SQL", PARCIAL),
+    ("Cocina", "Conocimientos de Java y SQL", NO_CUMPLE),
+    ("Experiencia\nTableau", "Power BI o Tableau", CUMPLE),
+    ("Habilidades\nCreativa", "Persona creativa", CUMPLE),  # a las personales no les pido ejemplo
+    ("Cocina", "Persona creativa", REVISAR),
+])
+def test_cada_linea_es_un_requisito(cv, linea, estado):
+    [requisito] = comprobar_requisitos(cv, "Requisitos\n" + linea, HOY)
+    assert (requisito.pedido, requisito.estado) == (linea, estado)
+
+
+def test_lo_pendiente_no_suma_pero_se_ve_en_el_techo():
+    requisitos = comprobar_requisitos("Experiencia\nJava", "Requisitos\nJava\nCarnet de conducir", HOY)
+    assert [r.estado for r in requisitos] == [CUMPLE, REVISAR]
+    resultado = puntuar([], requisitos, [])
+    assert (resultado.total, resultado.techo) == (50, 100)
+
+
+@pytest.mark.parametrize("frase, puesto", [
+    ("Experiencia previa como Analista Funcional en proyectos de software", "Analista Funcional"),
+    ("3+ years of experience as a Data Engineer", "Data Engineer"),
+    ("Al menos 2 años de experiencia como Desarrollador/a Java", "Desarrollador/a Java"),
+    ("Experiencia en herramientas como Jira", None),
+])
+def test_puesto_pedido(frase, puesto):
+    assert puesto_pedido(frase) == puesto
+
+
+@pytest.mark.parametrize("cv, estado", [
+    ("Analista Funcional\nExperiencia\nDependienta · Tienda 01/2020 - 12/2023", RIESGO),  # solo en el titular
+    ("Experiencia\nAnalista funcional · Empresa 01/2020 - 12/2023", CUMPLE),
+    ("Experiencia\nEmpresa 01/2020 - 12/2023\nFunctional Analyst", CUMPLE),
+    ("Experiencia\nAnalista funcional (prácticas) · Empresa 01/2023 - 12/2023", PARCIAL),
+    ("Experiencia\nCosas sin fecha", REVISAR),
+])
+def test_haber_tenido_el_puesto(cv, estado):
+    [requisito] = comprobar_requisitos(cv, "Requisitos\nExperiencia previa como Analista Funcional", HOY)
+    assert requisito.estado == estado
+
+
+def test_pocos_anios_en_el_puesto():
+    cv = "Experiencia\nAnalista funcional 01/2025 - 12/2025\nDependienta 01/2015 - 12/2024"
+    requisitos = comprobar_requisitos(cv, "Requisitos\n3 años de experiencia como Analista Funcional", HOY)
+    assert [r.estado for r in requisitos] == [CUMPLE, RIESGO]  # 11 años en total, pero 1 de analista
+
+
+def test_oferta_con_requisitos_en_lista():
+    """Una oferta real de Product Owner de la que antes solo salía un requisito."""
+    oferta = """Requisitos
+Imprescindible
+Experiencia de al menos 3 años en funciones relacionadas con Product Owner Proxy.
+Conocimientos de Java J2EE, XML, XSL, CSS y JavaScript.
+Conocimientos de SQL, SOAP, APIs REST y webservices.
+Deseable
+Experiencia con Git y Nexus.
+Conocimientos de DevOps, ALM y Robot Framework."""
+    requisitos = comprobar_requisitos("SQL", oferta, HOY)
+    assert [r.obligatorio for r in requisitos] == [True] * 4 + [False] * 2
+    assert {"Java EE", "XML", "XSL", "SOAP", "Servicios web", "Nexus", "ALM", "Robot Framework"} <= nombres(
+        comparar_palabras("", oferta)
+    )
+
+
+# --- Caso de la oferta de analista funcional (con un CV inventado) ---
+
+OFERTA_ANALISTA = """Buscamos un profesional con experiencia en análisis funcional en entornos Java, participando en la
+definición de requisitos, documentación funcional y validación de soluciones.
+Responsabilidades
+Documentar requisitos funcionales junto a usuarios y negocio.
+Elaborar historias de usuario y criterios de aceptación.
+Participar en el refinamiento y en las ceremonias Agile.
+Asegurar el cumplimiento de los requisitos definidos.
+Requisitos
+Experiencia previa como Analista Funcional en proyectos de desarrollo de software.
+Experiencia en análisis, documentación y gestión de requisitos funcionales.
+Experiencia trabajando en entornos tecnológicos basados en Java.
+Experiencia en proyectos gestionados mediante metodologías Agile/Scrum.
+Capacidad para interactuar con usuarios, áreas de negocio y equipos técnicos.
+Perfil proactivo, resolutivo, con buenas habilidades de comunicación y orientación al cliente.
+Ofrecemos
+Contrato indefinido."""
+
+CV_ANALISTA = """Marta Inventada
+Análisis funcional · Consultoría IT
+Experiencia
+Prácticas en consultoría · Empresa Ficticia 01/2025 - 07/2025
+- Toma de requisitos en un equipo Scrum.
+- Nexo entre usuarios, negocio y el equipo de desarrollo.
+Representante de startup · Startup Imaginaria · Feria Inventada
+- Presentación del producto a inversores.
+Dependienta · Tienda Ejemplo 01/2022 - 12/2023
+- Atención al cliente.
+Competencias, idiomas y certificaciones
+Java, SQL
+Iniciativa y autonomía. Comunicación y adaptación."""
+
+
+@pytest.fixture
+def analista():
+    return analizar(DocumentoCV(CV_ANALISTA, enlaces=["https://example.com/prototipo"]), OFERTA_ANALISTA, HOY)
+
+
+def test_solo_puntua_la_lista_de_requisitos(analista):
+    estados = [r.estado for r in analista.requisitos]
+    assert estados == [RIESGO, CUMPLE, MENCIONADO, CUMPLE, PARCIAL, CUMPLE]
+    assert "Nexo entre usuarios" in analista.requisitos[4].detalle  # enseña la línea más parecida
+
+
+def test_saca_expresiones_y_no_verbos(analista):
+    assert {"Historias de usuario", "Criterios de aceptación", "Refinamiento", "Ceremonias ágiles"} <= nombres(
+        analista.faltan
+    )
+    texto = "Colaborar con equipos técnicos, participando en la documentación. Colaborar con equipos técnicos."
+    assert otras_palabras_frecuentes("", texto) == [("equipos técnicos", 2)]  # con su tilde y sin verbos
+    assert otras_palabras_frecuentes("", "Buscar soluciones. Definir soluciones.") == []  # suelta no dice nada
+
+
+def test_reconoce_lo_mismo_con_otras_palabras(analista):
+    assert {"Proactividad", "Habilidades de comunicación", "Orientación al cliente"} <= nombres(analista.encontradas)
+
+
+def test_lo_personal_pesa_menos(analista):
+    peso = {p.nombre: p.peso for p in analista.palabras}
+    assert peso["Proactividad"] < peso["Criterios de aceptación"] < peso["Requisitos funcionales"]
+    assert [peso_requisito(r) for r in analista.requisitos] == [2, 2, 2, 2, 2, 1]  # el último es "proactivo..."
+
+
+@pytest.mark.parametrize("linea, estado", [
+    ("Nexo entre una ONG y el equipo de desarrollo", PARCIAL),
+    ("Enlace entre una ONG y el equipo de desarrollo", PARCIAL),
+    ("Presenté informes a usuarios, negocio y equipos", PARCIAL),  # tres palabras en común
+    ("Cajera en un supermercado", REVISAR),
+])
+def test_algo_parecido_en_la_experiencia_vale_la_mitad(linea, estado):
+    oferta = "Requisitos\nCapacidad para interactuar con usuarios, áreas de negocio y equipos técnicos"
+    [requisito] = comprobar_requisitos("Experiencia\n- " + linea, oferta, HOY)
+    assert requisito.estado == estado
+    assert (linea in requisito.detalle) == (estado == PARCIAL)
+    # Lo mismo, pero dicho en el perfil, no demuestra nada.
+    [en_perfil] = comprobar_requisitos("Perfil\n" + linea, oferta, HOY)
+    assert en_perfil.estado == REVISAR
+
+
+def test_repetir_una_palabra_no_sube_la_nota():
+    oferta = "Requisitos\nConocimientos de Java"
+    una = analizar(DocumentoCV("Habilidades\nJava"), oferta, HOY)
+    tres = analizar(DocumentoCV("Perfil\nJava\nFormación\nJava\nHabilidades\nJava"), oferta, HOY)
+    for antes, despues in zip(una.puntuacion.partes[:2], tres.puntuacion.partes[:2]):
+        assert antes.nota == despues.nota
+
+
+def test_la_cita_ensena_la_palabra_que_demuestra():
+    larga = "Resolver incidencias de campañas. Trabajar con " + "muchas cosas distintas, " * 8 + "todo con Scrum y Jira."
+    cita = citar(larga, "Scrum")
+    assert "Scrum" in cita and "incidencias" not in cita and len(cita) < 120
+
+
+def test_ensena_la_frase_entera():
+    [palabra] = comparar_palabras("Experiencia\n- Enlace entre una ONG y el equipo.", "Trato con stakeholders")
+    assert (palabra.en_cv, palabra.frase) == ("Enlace entre", "«Enlace entre una ONG y el equipo»")
+
+
+def test_la_cita_del_titular_no_arrastra_el_correo():
+    [palabra] = comparar_palabras("Ana\nAnálisis funcional\nana@example.com | 600 000 000", "Análisis funcional")
+    assert palabra.frase == "«Análisis funcional»"
+
+
+def test_el_informe_dice_si_el_titular_nombra_el_puesto(analista):
+    assert "la cabecera de tu CV no lo dice" in crear_informe(analista)
+    con_titular = DocumentoCV(CV_ANALISTA.replace("Análisis funcional ·", "Analista Funcional ·"))
+    assert "la cabecera de tu CV sí lo dice" in crear_informe(analizar(con_titular, OFERTA_ANALISTA, HOY))
+
+
+def test_avisos_de_titulo_fecha_y_enlace(analista):
+    formato = {c.nombre: c for c in analista.formato}
+    assert "mezcla" in formato["Títulos de sección"].detalle
+    assert "Startup Imaginaria" in formato["Fechas"].detalle
+    assert formato["Enlaces"].estado == AVISO
+
+
+def test_la_direccion_visible_no_da_aviso():
+    assert formato_de("www.example.com/Prototipo", enlaces=["https://example.com/prototipo/"])["Enlaces"] == BIEN
+
+
+def test_enlace_escondido_con_otro_a_la_vista_solo_informa():
+    """El aviso completo, sin ninguna dirección escrita, está en test_avisos_de_titulo_fecha_y_enlace."""
+    enlaces = ["https://example.com/prototipo", "https://linkedin.com/in/inventada"]
+    assert formato_de("linkedin.com/in/inventada\nVer prototipo", enlaces=enlaces)["Enlaces"] == INFO
+    assert formato_de("ana@example.com\nVer prototipo", enlaces=enlaces)["Enlaces"] == AVISO
+
+
+def test_foto_pequena_no_da_aviso():
+    assert formato_de("hola", imagenes=1, fotos=1)["Imágenes"] == BIEN
+
+
+def test_sugiere_el_titular_y_no_repite(analista):
+    lista = sugerencias(analista)
+    assert any("Analista Funcional" in s and "cabecera" in s for s in lista)
+    assert len(lista) == len(set(lista))
+
+
+def test_la_nota_se_puede_repetir_a_mano(analista):
+    """Sumo los puntos de cada fila, como haría alguien con el informe delante."""
+    requisitos = 100 * sum(map(puntos_requisito, analista.requisitos)) / sum(map(peso_requisito, analista.requisitos))
+    palabras = 100 * sum(p.peso for p in analista.encontradas) / sum(p.peso for p in analista.palabras)
+    formato = 100 * sum({BIEN: 1, INFO: 1, AVISO: 0.5, ERROR: 0}[c.estado] for c in analista.formato) / len(analista.formato)
+    assert analista.puntuacion.total == round(palabras * 0.5 + requisitos * 0.3 + formato * 0.2)
+    assert numero(requisitos) in crear_informe(analista)
 
 
 # --- Fechas ---
@@ -279,6 +633,13 @@ def test_ejemplo_completo(ejemplo):
         "Inglés B2": (CUMPLE, True),
         "Francés": (NO_CUMPLE, False),
         "Grado universitario": (CUMPLE, True),
+        "Análisis de datos": (CUMPLE, True),
+        "Python y SQL": (CUMPLE, True),
+        "Power BI o Tableau": (CUMPLE, True),
+        "Excel avanzado": (CUMPLE, True),
+        "Control de versiones con Git": (NO_CUMPLE, True),
+        "Conocimientos de AWS y Docker": (NO_CUMPLE, False),
+        "Experiencia con metodologías ágiles": (NO_CUMPLE, False),
     }
     assert all(c.estado == BIEN for c in ejemplo.formato)
 

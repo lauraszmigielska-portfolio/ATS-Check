@@ -58,29 +58,36 @@ Requisitos
 Fragmento del informe:
 
 ```
-Puntuación aproximada: 83 / 100
+Puntuación aproximada: 79 / 100
 
-1. La oferta pide Git. Añade solo lo que sepas hacer de verdad, con un ejemplo.
-2. La oferta dice «gestión de proyectos» y tu CV «Project management».
-   Usa también la forma de la oferta.
+1. La oferta pide Git, y no hay rastro en tu CV. Añade solo lo que sepas hacer de verdad, con un ejemplo.
+2. Ya dices cosas parecidas con otras palabras: tú «Project management» (en Experiencia),
+   la oferta «gestión de proyectos». Si en tu caso es lo mismo, usa también la forma de la oferta.
 ```
 
 ## Cómo se calcula la puntuación
 
 | Parte | Peso | Cómo se mide |
 |---|---|---|
-| Palabras clave | 50 % | Parte de las habilidades de la oferta que están en el CV. Las de «Requisitos» valen 3, las del resto 2 y las de «Se valorará» 1. Si se repiten, suman hasta 1 punto más. |
-| Requisitos | 30 % | Años de experiencia, idiomas y titulación. Cumple = 1, por confirmar = 0,5, no cumple = 0. Los obligatorios cuentan el doble. |
-| Formato | 20 % | Media de las comprobaciones. Bien = 1, aviso = 0,5, error = 0. |
+| Palabras clave | 50 % | Parte de las habilidades de la oferta que están en el CV. Las de «Requisitos» valen 3, las del resto 2 y las de «Se valorará» 1. Las competencias personales valen la mitad. Si se repiten, suman hasta 1 punto más. |
+| Requisitos | 30 % | Años, idiomas, titulación, puesto y las habilidades que pide cada línea. Cumple = 1, en parte o solo mencionado = 0,5, no cumple, riesgo de descarte o por confirmar = 0. Los obligatorios cuentan el doble, y los que solo piden competencias personales, la mitad. |
+| Formato | 20 % | Media de las comprobaciones. Bien o info = 1, aviso = 0,5, error = 0. |
 
+- **No basta con nombrarlo.** Una habilidad cumple un requisito si sale en «Experiencia» o «Proyectos». Si solo está en el titular o en la lista de habilidades, queda como «solo mencionado».
+- Si piden experiencia «como» un puesto y ningún trabajo del CV se llama así, avisa de riesgo de descarte.
+- Si en la oferta no hay nada que comparar, no hay nota. El informe lista las frases que no ha tenido en cuenta.
+- El informe enseña los puntos de cada fila para poder repetir la cuenta, y qué nota saldría si confirmas lo pendiente.
 - Si la oferta no da datos para una parte, su peso se reparte entre las demás.
 - Si la oferta pide «Power BI o Tableau» y el CV tiene una de las dos, la otra pasa a importancia baja.
 - Lo que aparece en «Qué ofrecemos» o «Sobre nosotros» no cuenta.
 
+Qué ha ido cambiando y por qué: [MEJORAS.md](MEJORAS.md).
+
 ## Limitaciones
 
 - **No es un ATS real.** Cada ATS funciona distinto y ninguno publica su fórmula. La puntuación es orientativa.
-- Solo reconoce las habilidades de `data/skills.json` y sus variantes de `data/synonyms.json`. Se pueden añadir más sin tocar el código.
+- Reconoce las habilidades de `data/skills.json` y sus variantes de `data/synonyms.json`. En los requisitos detecta además nombres propios que no están en la lista (por ejemplo, «Quarkus»), pero solo si van con mayúscula. A veces puede tomar por herramienta algo que no lo es.
+- Los requisitos que no sabe comprobar («Carnet de conducir») los muestra como «por confirmar» y suman 0 hasta que los confirmes tú.
 - Busca palabras, no entiende el contexto: «no tengo experiencia con Docker» cuenta como Docker.
 - Suma toda la experiencia del CV, sin saber si es del mismo tipo de puesto.
 - Los niveles de idioma escritos con palabras («avanzado», «fluido») se traducen a una letra de forma aproximada.
@@ -91,10 +98,14 @@ Puntuación aproximada: 83 / 100
 
 ```
 app.py                      pantalla con Streamlit
+estilos.css                 colores, letras y formas de la pantalla
+branding/                   guía para reutilizar esta identidad en otros proyectos
+static/                     fuentes (licencia OFL) e imágenes de fondo
 ats_check/
   extract.py                lee el PDF y detecta columnas, tablas e imágenes
   text_utils.py             limpia el texto y lo divide en secciones
   keywords.py               palabras clave y sinónimos
+  evidence.py               en qué parte del CV está cada cosa
   dates.py                  periodos de fechas y suma de años
   requirements_check.py     años, idiomas y titulación
   format_checks.py          revisión de formato
